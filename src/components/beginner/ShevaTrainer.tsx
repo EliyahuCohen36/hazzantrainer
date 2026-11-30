@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { LessonScreen } from "./LessonScreen";
 import { useAuth } from "@/lib/auth";
 import words from "@/data/sheva-words.json";
 import {
@@ -305,7 +306,6 @@ export function ShevaTrainer({ parts }: { parts?: StagePart[] }) {
     setStage(s);
     setPhase("intro");
     setEditing(false);
-    window.scrollTo({ top: 0 });
   };
   const start = (s: ShevaStage) => {
     unlockAudio();
@@ -314,13 +314,13 @@ export function ShevaTrainer({ parts }: { parts?: StagePart[] }) {
     setRight(0);
     setPicked(null);
     setPhase("questions");
-    window.scrollTo({ top: 0 });
   };
 
   if (stage && phase === "intro") {
     const st = setting(stage);
     const examples = stage.sounds ? [] : poolOf(stage, edits.words).slice(0, 3);
     return (
+      <LessonScreen key="lesson" title={stage.title} onClose={() => setStage(null)} page={`${stage.id}-${phase}`}>
       <div className="space-y-4">
         <button type="button" onClick={() => setStage(null)} className="text-sm text-amber-800 hover:underline">
           ← All levels
@@ -362,6 +362,7 @@ export function ShevaTrainer({ parts }: { parts?: StagePart[] }) {
           </button>
         </div>
       </div>
+      </LessonScreen>
     );
   }
 
@@ -369,6 +370,7 @@ export function ShevaTrainer({ parts }: { parts?: StagePart[] }) {
     const st = setting(stage);
     const ok = right >= Math.min(st.pass, qs.length);
     return (
+      <LessonScreen key="lesson" title={stage.title} onClose={() => setStage(null)} page={`${stage.id}-${phase}`}>
       <div className="rounded-2xl border border-stone-200 bg-white p-6 text-center shadow-sm">
         <p className="text-sm text-stone-500">{stage.title}</p>
         <p className="mt-2 text-4xl font-semibold text-stone-900">
@@ -384,6 +386,7 @@ export function ShevaTrainer({ parts }: { parts?: StagePart[] }) {
           </button>
         </div>
       </div>
+      </LessonScreen>
     );
   }
 
@@ -408,6 +411,7 @@ export function ShevaTrainer({ parts }: { parts?: StagePart[] }) {
       recordQuiz(q.type === "word" ? `beginner-sheva-rule:${q.item.k}` : `beginner-sheva-sound:${q.kind}`, ok);
     };
     return (
+      <LessonScreen key="lesson" title={stage.title} onClose={() => setStage(null)} page={`${stage.id}-${phase}`}>
       <div>
         <ReviewTab>
           <p className="mb-2 text-sm text-stone-700">{stage.rule}</p>
@@ -539,6 +543,7 @@ export function ShevaTrainer({ parts }: { parts?: StagePart[] }) {
           )}
         </div>
       </div>
+      </LessonScreen>
     );
   }
 

@@ -72,7 +72,9 @@ function doubledOf(word: string) {
 // a little to the left of the letter instead (owner's request).
 // Every Tevir is drawn in its own colour and a little bigger (owner, Nov 25: it looked like a Ma'arikh); with a vowel
 // under the same letter it also moves a little to the left.
-const TEVIR_CLASH = /\u059B/;
+// Revia (owner, Nov 30): drawn the same way, red, bigger and bold, so its diamond isn't taken for a Holam.
+// Both are drawn on a hidden Vav that is cut away (no dotted circle in Safari, no copy of the real letter).
+const TEVIR_CLASH = /[\u059B\u0597]/;
 
 function Hints({ text, source }: { text: string; source?: string }) {
   if (!HINT_MARKS.test(text) && !DOUBLED.some((m) => text.split(m).length > 2) && !TEVIR_CLASH.test(text)) return <>{text}</>;
@@ -108,7 +110,8 @@ function Hints({ text, source }: { text: string; source?: string }) {
               const sound = ci === soundAt;
               const tevir = c.text.includes("\u059B");
               const tevirBeside = tevir && /[\u05B0-\u05B8\u05BB]/.test(c.text);
-              if (!c.meteg && !c.qamatsKatan && !c.shevaNa && !sound && !tevir) return <Fragment key={ci}>{c.text}</Fragment>;
+              const revia = c.text.includes("\u0597");
+              if (!c.meteg && !c.qamatsKatan && !c.shevaNa && !sound && !tevir && !revia) return <Fragment key={ci}>{c.text}</Fragment>;
               let t = c.text;
               const cls: string[] = [];
               const title: string[] = [];
@@ -133,11 +136,16 @@ function Hints({ text, source }: { text: string; source?: string }) {
                 cls.push("vowel-sheva-na");
                 title.push("Sheva na: say a short \"e\"");
               }
-              if (tevir) {
+              if (tevir || revia) {
                 return (
-                  <span key={ci} className={`tevir-shift ${tevirBeside ? "" : "tevir-here"} ${cls.join(" ")}`} title={title.join(" · ") || undefined}>
-                    {t.replace("\u059B", "")}
-                    <span aria-hidden className="tevir-mark" data-l={"\u00A0\u059B"} />
+                  <span
+                    key={ci}
+                    className={`mark-host ${tevir ? (tevirBeside ? "tevir-beside" : "tevir-here") : ""} ${cls.join(" ")}`}
+                    title={[...title, ...(revia ? ["Revia"] : [])].join(" · ") || undefined}
+                  >
+                    {t.replace("\u059B", "").replace("\u0597", "")}
+                    {tevir && <span aria-hidden className="mark-over tevir-mark" data-l={"\u05D5\u059B"} />}
+                    {revia && <span aria-hidden className="mark-over revia-mark" data-l={"\u05D5\u0597"} />}
                   </span>
                 );
               }

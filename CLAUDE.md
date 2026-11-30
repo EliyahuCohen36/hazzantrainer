@@ -455,8 +455,7 @@ Before pushing: `npx tsc --noEmit` and `npm run build` must pass.
   Hazzan's readings are in a side panel ("🔊 Hear the Hazzan", ScrollAudioPanel in TorahText.tsx).
 
 ## Nov 25, 2026
-- Tevir: drawn as its own orange mark, 1.5× bigger, on a no-break space (no copy of the letter any more):
-  under the letter, or just left of it when a vowel is below (.tevir-mark in globals.css, Maamid.tsx).
+- Tevir: drawn as its own red mark, 1.5× bigger (see Nov 30 for how).
 - "🔎 Find a pasuk" (PasukFinder.tsx) at the top of every book page: pick perek + pasuk → goes to the chapter page
   (Nevi'im/Ketuvim) or the parasha containing it (Torah) at #v-<perek>-<pasuk>; TorahText scrolls there and lights it up.
 - Parasha pages: the aliyot / scroll mode / settings bar is hidden behind a small "☰ Aliyot, scroll mode & settings"
@@ -473,3 +472,16 @@ Before pushing: `npx tsc --noEmit` and `npm run build` must pass.
   closes it.
 - Torah Scroll Mode: tapping in "Tap to switch", and changing between Vowels beside / Tap to switch / Scroll only, keep the
   reader's place (keepPlace() in ScrollPages.tsx: the line at the top of the screen, data-line="<column>-<line>", stays put).
+
+## Nov 30, 2026
+- Tevir and Revia (Maamid.tsx Hints, .mark-over in globals.css): the mark is taken off the letter and drawn alone, red,
+  on a hidden Vav that clip-path cuts away (Noto: below 0.92em / above 0.97em; Taamey David in the Siddur: 0.83em / 1.01em;
+  side insets -1em so the Tevir's dot isn't cut). No NBSP base (Safari drew a dotted circle). Revia is bold and 1.6×, so
+  it isn't taken for a Holam.
+- Beginner Keriah lessons open on a screen of their own (LessonScreen.tsx: covers the whole page, "← Back to the levels",
+  the phone's back button closes it): ShevaTrainer (all Sheva…He steps), LetterLessons (each letter/pair/review/script
+  lesson), the questions of NekudaTrainer and LetterTrainer, and a chosen WordPractice step.
+- Songs and maqam tunes: links are #p-<s>-<p>-t<n> (n = TUNE_SPOTS index); SiddurView finds those words in the paragraph
+  (spotRange, letters only, skipping small instructions first), scrolls to them and lights them up (CSS ::highlight).
+  Sung parts printed all in small letters (Kedusha נקדישך/כתר, Modim deRabbanan) are shown as text (tokens(html, lift))
+  so they get an id and their recordings. TunesTabs keeps `href` as the key of the owner's edits; `go` is the link.

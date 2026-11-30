@@ -123,30 +123,44 @@ html[dir="rtl"] :is(p, li, h1, h2, h3, h4, td, th, label, figcaption, option) {
 
 /* Tevir with a vowel under the same letter: the Tevir is drawn just to the left of the letter
    (a copy of the letter, clipped so only the Tevir below the line shows). */
-.tevir-shift {
+/* Tevir and Revia (Maamid.tsx): the mark alone, red and bigger, drawn on a hidden Vav that is cut away. */
+.mark-host {
   position: relative;
 }
-.tevir-mark {
+.mark-over {
   position: absolute;
   top: 0;
-  color: #c2410c; /* the Tevir in its own colour, a little bigger, so it isn't taken for a Ma'arikh */
-  transform: scale(1.5);
-  transform-origin: 50% 88%;
+  right: 50%;
+  margin-right: -0.17em; /* half a Vav: centred on the letter */
+  color: #c2410c;
   line-height: normal; /* same box as the letter itself, not the tall line */
   white-space: nowrap;
   pointer-events: none;
   user-select: none;
 }
-.tevir-mark::before {
+.mark-over::before {
   content: attr(data-l);
 }
-.tevir-shift .tevir-mark {
-  right: 100%; /* beside the vowel: just left of the letter */
-  margin-right: -0.12em;
+.tevir-mark {
+  clip-path: inset(0.92em -1em -1em -1em); /* only below the baseline (Noto Serif Hebrew: ascent 0.90em) */
+  transform: scale(1.5);
+  transform-origin: 50% 88%;
 }
-.tevir-here .tevir-mark {
-  right: 50%; /* no vowel under the letter: right under it */
-  margin-right: -0.13em;
+.tevir-beside .tevir-mark {
+  right: 100%; /* a vowel is under the letter: just left of it */
+  margin-right: -0.2em;
+}
+.revia-mark {
+  clip-path: inset(-1em -1em 0.97em -1em); /* only above the letters */
+  font-weight: 700;
+  transform: scale(1.6);
+  transform-origin: 50% 12%;
+}
+.font-siddur .tevir-mark {
+  clip-path: inset(0.83em -1em -1em -1em); /* Taamey David: ascent 0.80em */
+}
+.font-siddur .revia-mark {
+  clip-path: inset(-1em -1em 1.01em -1em);
 }
 
 /* The owner's page editor (SiteEditor.tsx): show what can be tapped. */
@@ -197,4 +211,9 @@ html[dir="rtl"] :is(p, li, h1, h2, h3, h4, td, th, label, figcaption, option) {
   border: 3px solid #fff;
   cursor: nwse-resize;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+}
+
+/* Songs and maqam tunes: the sung words light up when the link lands on them (SiddurView spotRange). */
+::highlight(tune-spot) {
+  background-color: #fde68a;
 }

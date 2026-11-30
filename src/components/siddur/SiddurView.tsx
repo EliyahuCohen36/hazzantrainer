@@ -1,5 +1,6 @@
 "use client";
 
+import { TUNE_SPOTS } from "@/data/siddur";
 import { TopBar } from "@/components/reader/TopBar";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -25,24 +26,61 @@ interface Tok {
 }
 
 /** A paragraph's words, with bold / instruction (small) marks kept. */
-function tokens(html: string): Tok[] {
-  const out: Tok[] = [];
-  let b = 0;
-  let small = 0;
-  let i = 0;
-  for (const part of html.split(/(<[^>]+>|\s+)/)) {
-    if (!part || /^\s+$/.test(part)) continue;
-    if (part.startsWith("<")) {
-      const tag = part.replace(/[<>/\s]/g, "").toLowerCase();
-      const close = part.startsWith("</");
-      if (tag === "b") b += close ? -1 : 1;
-      else if (tag === "small") small += close ? -1 : 1;
-      else if (tag === "br") out.push({ w: "", b: false, small: false, br: true, i: null });
-      continue;
+function tokens(html: string, lift = false): Tok[] {
+  const read = (base: number) => {
+    const out: (Tok & { d: number })[] = [];
+    let b = 0;
+    let small = 0;
+    let i = 0;
+    for (const part of html.split(/(<[^>]+>|\s+)/)) {
+      if (!part || /^\s+$/.test(part)) continue;
+      if (part.startsWith("<")) {
+        const tag = part.replace(/[<>/\s]/g, "").toLowerCase();
+        const close = part.startsWith("</");
+        if (tag === "b") b += close ? -1 : 1;
+        else if (tag === "small") small += close ? -1 : 1;
+        else if (tag === "br") out.push({ w: "", b: false, small: false, br: true, i: null, d: 0 });
+        continue;
+      }
+      const sm = small > base;
+      out.push({ w: part, b: b > 0, small: sm, i: sm ? null : i++, d: small });
     }
-    out.push({ w: part, b: b > 0, small: small > 0, i: small > 0 ? null : i++ });
+    return out;
+  };
+  const out = read(0);
+  // A sung part printed all in small letters (Kedusha, Modim deRabbanan…): show it as text, so the link from
+  // Songs and maqam tunes lands on it and it gets its recordings (owner, Nov 30). Smaller notes inside stay small.
+  if (lift && !out.some((t) => t.i !== null)) {
+    const words = out.filter((t) => !t.br);
+    if (words.length) return read(Math.min(...words.map((t) => t.d)));
   }
   return out;
+}
+
+/** The words `find` (letters only) inside a paragraph, as a Range, ignoring nikkud, te'amim and punctuation. */
+function spotRange(root: HTMLElement | null, find?: string, skipSmall = true): Range | null {
+  if (!root || !find) return null;
+  const want = find.replace(/[^\u05D0-\u05EA]/g, "");
+  // First not inside the small instructions (e.g. "when saying Nishmat…"): the words that are sung.
+  const walker = document.createTreeWalker(root.querySelector(".hebrew-text") ?? root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) =>
+      skipSmall && n.parentElement?.closest(".text-stone-500") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  });
+  const at: [Text, number][] = [];
+  let text = "";
+  for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null)
+    for (let k = 0; k < n.data.length; k++)
+      if (/[\u05D0-\u05EA]/.test(n.data[k])) {
+        text += n.data[k];
+        at.push([n, k]);
+      }
+  const i = text.indexOf(want);
+  if (i < 0) return skipSmall ? spotRange(root, find, false) : null;
+  const r = document.createRange();
+  r.setStart(at[i][0], at[i][1]);
+  const [endNode, endAt] = at[i + want.length - 1];
+  r.setEnd(endNode, endAt + 1);
+  return r;
 }
 
 function Paragraph({
@@ -78,9 +116,9 @@ function Paragraph({
   /** Its part of a long recording, if it was marked there. */
   segment?: Segment;
 }) {
-  const toks = useMemo(() => tokens(html), [html]);
-  const spoken = toks.filter((t) => t.i !== null).length;
   const found = useMemo(() => tuneSpot(part, html, sectionHe), [part, html, sectionHe]);
+  const toks = useMemo(() => tokens(html, !!found), [html, found]);
+  const spoken = toks.filter((t) => t.i !== null).length;
   // Maqam tunes only in the Shabbat / Yom Tov parts; elsewhere a note points there.
   const spot = found && tunesHere(part) ? found : undefined;
   const [maqam, setMaqam] = useState("");
@@ -262,22 +300,43 @@ export function SiddurView({ part }: { part: SiddurPart }) {
   const [showRec, setShowRec] = useShowRecordings();
   // A link to one paragraph (#p-3-2, e.g. from Songs and maqam tunes) lands right on it, and it lights up for a moment.
   useEffect(() => {
+    let timers: ReturnType<typeof setTimeout>[] = [];
     const go = () => {
-      const id = decodeURIComponent(location.hash.slice(1));
-      if (!/^[ps]-\d/.test(id)) return;
-      const jump = () => document.getElementById(id)?.scrollIntoView({ block: "start" });
+      const hash = decodeURIComponent(location.hash.slice(1));
+      if (!/^[ps]-\d/.test(hash)) return;
+      // #p-<s>-<p>-t<n>: the paragraph, and in it the words of tune spot n (Songs and maqam tunes).
+      const m = /^(p-\d+-\d+)-t(\d+)$/.exec(hash);
+      const id = m ? m[1] : hash;
+      const words = () => (m ? spotRange(document.getElementById(id), TUNE_SPOTS[Number(m[2])]?.find) : null);
+      const jump = () => {
+        const r = words();
+        if (r) {
+          const top = r.getBoundingClientRect().top + window.scrollY - 150;
+          window.scrollTo({ top: Math.max(0, top) });
+        } else document.getElementById(id)?.scrollIntoView({ block: "start" });
+      };
       jump();
       const el = document.getElementById(id);
-      el?.classList.add("bg-amber-100", "transition-colors");
-      const t1 = setTimeout(jump, 400);
-      const t2 = setTimeout(jump, 1200);
-      const t3 = setTimeout(() => el?.classList.remove("bg-amber-100"), 3000);
-      return () => [t1, t2, t3].forEach(clearTimeout);
+      const r = words();
+      const hl = (globalThis as { CSS?: { highlights?: Map<string, unknown> } }).CSS?.highlights;
+      const H = (globalThis as { Highlight?: new (r: Range) => unknown }).Highlight;
+      hl?.delete("tune-spot");
+      if (r && hl && H) hl.set("tune-spot", new H(r));
+      else el?.classList.add("bg-amber-100", "transition-colors");
+      timers.forEach(clearTimeout); // a new link: the last one's timers must not undo this one
+      timers = [
+        setTimeout(jump, 400),
+        setTimeout(jump, 1200),
+        setTimeout(() => {
+          el?.classList.remove("bg-amber-100");
+          hl?.delete("tune-spot");
+        }, 4000),
+      ];
     };
-    const stop = go();
+    go();
     window.addEventListener("hashchange", go);
     return () => {
-      stop?.();
+      timers.forEach(clearTimeout);
       window.removeEventListener("hashchange", go);
     };
   }, []);
@@ -288,7 +347,7 @@ export function SiddurView({ part }: { part: SiddurPart }) {
     () =>
       part.sections.flatMap((sec, s) =>
         sec.paras.flatMap((html, p) => {
-          const words = tokens(html).filter((t) => t.i !== null).map((t) => t.w);
+          const words = tokens(html, !!tuneSpot(part.slug, html, sec.he)).filter((t) => t.i !== null).map((t) => t.w);
           if (!words.length) return [];
           return [{ s, p, head: `${sec.he}: ${words.slice(0, 6).join(" ")}…`, len: words.join(" ").replace(/[\u0591-\u05C7]/g, "").length }];
         }),

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { LessonScreen } from "./LessonScreen";
 import Link from "next/link";
 import { useQuestions } from "@/lib/question-settings";
 import { useAuth } from "@/lib/auth";
@@ -365,7 +366,19 @@ export function LetterTrainer() {
             </button>
           </div>
         </div>
-      ) : done ? (
+      ) : (
+        <LessonScreen
+          title="Letter practice"
+          onClose={() => {
+            if (!done) setSaved({ i });
+            setRound(null);
+          }}
+          page={done ? "done" : "questions"}
+        >
+        <div className="mb-3 flex justify-end">
+          <SpeedControl compact />
+        </div>
+        {done ? (
         <div className="mt-5 rounded-3xl border border-amber-200 bg-amber-50 p-8 text-center">
           <p className="text-5xl">{score >= round.length * 0.9 ? "🌟" : score >= round.length * 0.7 ? "⭐" : "👍"}</p>
           <p className="mt-2 text-2xl font-semibold text-stone-900">
@@ -416,6 +429,8 @@ export function LetterTrainer() {
             }}
           />
         </div>
+        )}
+        </LessonScreen>
       )}
     </div>
   );

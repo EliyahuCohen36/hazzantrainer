@@ -11,6 +11,8 @@ interface Row {
   partHe: string;
   label: string;
   href: string;
+  /** Where the link goes (the sung words); href stays the key for the owner's edits. */
+  go?: string;
 }
 
 /** The admin's editor for the chart: rename or hide any part, add links (to the Tefillah or Pizmonim). */
@@ -136,7 +138,7 @@ export function TunesTabs({ rows }: { rows: Row[] }) {
   const hidden = new Set(t.hidden ?? []);
   const parts = [...new Map(rows.map((r) => [r.part, r])).values()];
   const shown = (part: string) => [
-    ...rows.filter((r) => r.part === part && !hidden.has(r.href)).map((r) => ({ label: t.labels?.[r.href] || r.label, href: r.href })),
+    ...rows.filter((r) => r.part === part && !hidden.has(r.href)).map((r) => ({ label: t.labels?.[r.href] || r.label, href: r.go ?? r.href })),
     ...(t.extra ?? []).filter((x) => x.part === part && x.label && x.href),
   ];
   const pizmonim = shown("pizmonim");

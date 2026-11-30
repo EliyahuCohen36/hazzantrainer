@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { LessonScreen } from "./LessonScreen";
 import { useAuth } from "@/lib/auth";
 import { LETTERS } from "@/data/beginner";
 import { GLYPHS, LEARN_PASS, LETTER_LESSONS, SCRIPT_LESSON, learnKey, type LetterLesson, type LessonGlyph } from "@/data/letter-lessons";
@@ -645,8 +646,7 @@ export function LetterLessons({ all }: { all: React.ReactNode }) {
   );
   const go = (id: string) => {
     setTab(id);
-    history.replaceState(null, "", id === "all" ? location.pathname : `#${id}`);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    history.replaceState(history.state, "", id === "all" ? location.pathname : `#${id}`);
   };
   const nextOpen = k >= 0 && k + 1 < lessons.length ? () => go(lessons[k + 1].id) : undefined;
   return (
@@ -700,7 +700,26 @@ export function LetterLessons({ all }: { all: React.ReactNode }) {
       </div>
       {tab === "all" || !lesson ? (
         all
-      ) : !isOpen(k) ? (
+      ) : (
+        <LessonScreen
+          title={
+            lesson.kind === "letter" ? (
+              <>
+                <span lang="he" className="font-hebrew text-lg">{GLYPHS.get(lesson.letter!)!.char}</span> {GLYPHS.get(lesson.letter!)!.name}
+              </>
+            ) : lesson.kind === "pair" ? (
+              <span lang="he" className="font-hebrew text-lg">{lesson.pair!.map((id) => GLYPHS.get(id)!.char).join(" / ")}</span>
+            ) : lesson.kind === "review" ? (
+              "🔁 Review"
+            ) : (
+              "✍️ Script letters"
+            )
+          }
+          onClose={() => go("all")}
+          closeUrl={typeof window === "undefined" ? undefined : location.pathname}
+          page={lesson.id}
+        >
+      {!isOpen(k) ? (
         <p className="rounded-xl bg-stone-100 p-6 text-center text-stone-600">🔒 Learn the letters before this one first.</p>
       ) : lesson.kind === "letter" ? (
         <LetterLessonView key={lesson.id} lesson={lesson} known={known} next={nextOpen} />
@@ -710,6 +729,8 @@ export function LetterLessons({ all }: { all: React.ReactNode }) {
         <ReviewLessonView key={lesson.id} lesson={lesson} next={nextOpen} />
       ) : (
         <ScriptLessonView />
+      )}
+        </LessonScreen>
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { LessonScreen } from "./LessonScreen";
 import { useAuth } from "@/lib/auth";
 import { WORD_STAGES, sayKey, sayWordKey, stageKey, type PracticeWord, type WordStage } from "@/data/beginner-words";
 import { WordQuestion, QUESTION_LABEL, MIC_ON, hasSound, mixedTypes, shuffle, type QuestionType } from "./WordQuestion";
@@ -189,6 +190,7 @@ export function WordPractice() {
   }
 
   return (
+    <LessonScreen title={stage.title} onClose={() => setStageId(null)} page={`${stage.id}-${run ? "run" : done ? "done" : "start"}`}>
     <div>
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
         <button type="button" onClick={() => setStageId(null)} className="text-sm font-medium text-amber-800 underline">
@@ -309,6 +311,7 @@ export function WordPractice() {
         </div>
       )}
     </div>
+    </LessonScreen>
   );
 }
 

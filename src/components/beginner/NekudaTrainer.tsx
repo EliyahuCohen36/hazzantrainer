@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { LessonScreen } from "./LessonScreen";
 import { useAuth } from "@/lib/auth";
 import { NEKUDOT, openLetters, withNekuda, nekudaLevel, type Letter, type Nekuda } from "@/data/beginner";
 import { soundOf, syllableRecordings } from "@/data/beginner-recordings";
@@ -354,7 +355,19 @@ export function NekudaTrainer({ group, intro }: { group: NekudaGroup; intro?: Re
           </div>
         </div>
         </div>
-      ) : done ? (
+      ) : (
+        <LessonScreen
+          title={<span lang="he" className="font-hebrew text-lg">{mine.map((n) => withNekuda(letters.find((l) => withNekuda(l, n)) ?? letters[0], n)).join("  ")}</span>}
+          onClose={() => {
+            if (!done) setSaved(i);
+            setRound(null);
+          }}
+          page={done ? "done" : "questions"}
+        >
+        <div className="mb-3 flex justify-end">
+          <SpeedControl compact />
+        </div>
+        {done ? (
         <div className="mt-5 rounded-3xl border border-amber-200 bg-amber-50 p-8 text-center">
           <p className="text-5xl">{score >= round.length * 0.9 ? "🌟" : score >= round.length * 0.7 ? "⭐" : "👍"}</p>
           <p className="mt-2 text-2xl font-semibold text-stone-900">
@@ -412,6 +425,8 @@ export function NekudaTrainer({ group, intro }: { group: NekudaGroup; intro?: Re
           />
         </div>
         </div>
+        )}
+        </LessonScreen>
       )}
     </div>
   );
