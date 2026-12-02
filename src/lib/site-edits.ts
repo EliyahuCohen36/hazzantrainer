@@ -86,6 +86,8 @@ export interface SiteEdits {
   pictures?: SitePicture[];
   tunes?: TunesEdits;
   taamWords?: Record<string, Record<string, TaamWord[]>>;
+  /** Names the owner gave maqam tunes, keyed by the tune's recording path (Admin → Maqam tunes). */
+  tuneNames?: Record<string, string>;
 }
 
 const CACHE = "kriah-site-edits";

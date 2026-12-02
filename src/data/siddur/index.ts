@@ -32,7 +32,7 @@ export const oneRecording = (sectionHe: string) => ONE_RECORDING_SECTIONS.some((
 export const sectionRecording = (part: string, s: number) => `/audio/siddur/${part}/${s + 1}-all.mp3`;
 
 /** How many tunes in one maqam a place can have. */
-export const MAX_TUNES = 6;
+export const MAX_TUNES = 10;
 
 /** The maqam tunes are learned in the Shabbat and Yom Tov parts only (owner). */
 export const TUNE_PARTS = new Set(["arvit-shabbat", "leil-shabbat", "shaharit-shabbat", "musaf-shabbat", "minha-shabbat", "regalim"]);

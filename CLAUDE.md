@@ -197,7 +197,7 @@ kept in case the owner goes back to Netlify.
   (src/fonts/taamey-david/, GPL + font exception, --font-taamey / class font-siddur). Only the Medium file is loaded:
   the Taamey Bold files have transparent te'amim, so bold first words lost them (browser makes the bold).
 - Siddur maqam tunes only in the Shabbat/Yom Tov parts (TUNE_PARTS in src/data/siddur/index.ts); weekday parts
-  show a link to the Shabbat section. Several tunes per maqam: <s>-<p>@<maqam>-<n>.mp3 (n 1–6, MAX_TUNES).
+  show a link to the Shabbat section. Several tunes per maqam: <s>-<p>@<maqam>-<n>.mp3 (n 1–10, MAX_TUNES).
 - Siddur translation (owner's request): the language flag picks English or Arabic; a toggle in the Siddur's
   sticky bar switches "Hebrew only" / "<language> + Hebrew" (remembered per browser). Data:
   src/data/siddur-tr/<en|ar|refs>/<part>.json {"s-p": text}, built by scripts/siddur/translate.py:
@@ -496,3 +496,8 @@ Before pushing: `npx tsc --noEmit` and `npm run build` must pass.
 - SUBSECTIONS (src/data/siddur/index.ts): part of a paragraph shown as its own section with a heading (#sub-<id>) and a
   button in the sections bar; the paragraph and its recording stay one, so no numbers move. First: שמחים בצאתם in
   shaharit-shabbat (inside אל אדון, 3-3).
+- Admin → "Maqam tunes" (MaqamTunesPanel.tsx, owner, Dec 2): a tab per maqam; in it every song (TUNE_SPOTS) at every
+  place it's sung, up to MAX_TUNES (now 10) tunes each: add one, "Upload several" (fills free slots in order), replace,
+  delete, and an optional name per tune (site_settings edits.tuneNames, keyed by recording path; shown on the Siddur's tune
+  buttons instead of "Tune 2"). Places come from src/data/siddur/tune-places.json: re-run
+  npx tsx scripts/siddur/tune-places.ts after changing TUNE_SPOTS or the Siddur text.

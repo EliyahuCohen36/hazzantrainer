@@ -6,6 +6,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { WithMaamid } from "@/components/reader/Maamid";
 import { BookmarkButton } from "@/lib/bookmarks";
+import { useSiteEdits } from "@/lib/site-edits";
 import { SUBSECTIONS, MAQAMOT, MAX_TUNES, oneRecording, sectionRecording, siddurRecording, tuneSpot, tunesHere, type SiddurPart } from "@/data/siddur";
 import { Recording } from "@/components/audio/Recording";
 import { SpeedControl } from "@/components/audio/SpeedControl";
@@ -149,6 +150,8 @@ function Paragraph({
   const maqamName = (m: { en: string; he: string }) =>
     lang === "he" ? `מקאם ${m.he}` : lang === "ar" ? `مقام ${m.he}` : `Maqam ${m.en} (${m.he})`;
   const [tune, setTune] = useState(1);
+  // Names the owner gave the tunes (Admin → Maqam tunes).
+  const tuneNames = useSiteEdits().tuneNames ?? {};
   const src = siddurRecording(part, s, p, maqam || undefined, tune);
   const tunesOf = (m: string) =>
     Array.from({ length: MAX_TUNES }, (_, k) => k + 1).filter((k) => have?.has(siddurRecording(part, s, p, m, k)));
@@ -234,7 +237,7 @@ function Paragraph({
                   onClick={() => setTune(k)}
                   className={`rounded-full px-2 py-0.5 ring-1 ${tune === k ? "bg-amber-700 text-white ring-amber-700" : "ring-stone-300"}`}
                 >
-                  Tune {k}
+                  {tuneNames[siddurRecording(part, s, p, maqam, k)] ?? `Tune ${k}`}
                 </button>
               ))}
               {admin && nextTune && tune !== nextTune && (

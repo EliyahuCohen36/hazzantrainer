@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { RecordingsPanel } from "@/components/auth/RecordingsPanel";
 import { TanakhRecordingsPanel } from "@/components/auth/TanakhRecordingsPanel";
+import { MaqamTunesPanel } from "@/components/auth/MaqamTunesPanel";
 
 interface School {
   id: string;
@@ -245,6 +246,7 @@ export default function AdminPage() {
       </section>
       <RecordingsPanel />
       <TanakhRecordingsPanel />
+      <MaqamTunesPanel />
     </main>
   );
 }
