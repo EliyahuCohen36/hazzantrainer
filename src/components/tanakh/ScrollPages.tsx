@@ -67,7 +67,7 @@ function Piece({ p, vowels }: { p: ScrollPiece; vowels: boolean }) {
   return (
     <span className={`relative ${cls}`} data-pos={vowels ? undefined : p.pos}>
       <span
-        className="absolute -top-[1.05em] right-1/2 translate-x-1/2 whitespace-nowrap rounded bg-amber-200 px-1 font-sans font-semibold leading-tight text-amber-950 shadow-sm"
+        className="absolute -top-[1.1em] right-1/2 translate-x-1/2 whitespace-nowrap rounded bg-amber-200 px-1 font-sans font-semibold leading-tight text-amber-950 shadow-sm"
         dir="ltr"
         style={{ fontSize: "max(0.6rem, 0.3em)" }}
       >
@@ -79,7 +79,11 @@ function Piece({ p, vowels }: { p: ScrollPiece; vowels: boolean }) {
 }
 
 function Line({ line, vowels }: { line: ScrollLine; vowels: boolean }) {
+  const { marks } = useContext(Ctx);
   const segs = line.segs.filter((s) => s.length);
+  // A line where an aliyah starts gets room above it for the aliyah's name, so the name never covers the
+  // nekudot or te'amim of the first word or of the line above (owner, Dec 2).
+  const marked = segs.some((s) => s.some((p) => p.first && p.in && marks.has(p.pos)));
   const n = letterCount(segs.flat());
   const style = n > FIT ? { fontSize: `${(100 * FIT) / n}%` } : undefined;
   const words = (s: ScrollPiece[]) => {
@@ -123,7 +127,7 @@ function Line({ line, vowels }: { line: ScrollLine; vowels: boolean }) {
       </div>
     );
   return (
-    <div className="relative whitespace-nowrap" style={style}>
+    <div className={`relative whitespace-nowrap ${marked ? "pt-[0.95em]" : ""}`} style={style}>
       {body}
     </div>
   );

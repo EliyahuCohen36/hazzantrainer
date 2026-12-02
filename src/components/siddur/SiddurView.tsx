@@ -6,7 +6,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { WithMaamid } from "@/components/reader/Maamid";
 import { BookmarkButton } from "@/lib/bookmarks";
-import { MAQAMOT, MAX_TUNES, oneRecording, sectionRecording, siddurRecording, tuneSpot, tunesHere, type SiddurPart } from "@/data/siddur";
+import { SUBSECTIONS, MAQAMOT, MAX_TUNES, oneRecording, sectionRecording, siddurRecording, tuneSpot, tunesHere, type SiddurPart } from "@/data/siddur";
 import { Recording } from "@/components/audio/Recording";
 import { SpeedControl } from "@/components/audio/SpeedControl";
 import { AdminDrop } from "@/components/admin/AdminDrop";
@@ -62,9 +62,12 @@ function spotRange(root: HTMLElement | null, find?: string, skipSmall = true): R
   if (!root || !find) return null;
   const want = find.replace(/[^\u05D0-\u05EA]/g, "");
   // First not inside the small instructions (e.g. "when saying Nishmat…"): the words that are sung.
-  const walker = document.createTreeWalker(root.querySelector(".hebrew-text") ?? root, NodeFilter.SHOW_TEXT, {
+  // All of the paragraph's Hebrew (it can be in two parts, see SUBSECTIONS), not the translation.
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: (n) =>
-      skipSmall && n.parentElement?.closest(".text-stone-500") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+      !n.parentElement?.closest(".hebrew-text") || (skipSmall && n.parentElement?.closest(".text-stone-500"))
+        ? NodeFilter.FILTER_REJECT
+        : NodeFilter.FILTER_ACCEPT,
   });
   const at: [Text, number][] = [];
   let text = "";
@@ -81,6 +84,12 @@ function spotRange(root: HTMLElement | null, find?: string, skipSmall = true): R
   const [endNode, endAt] = at[i + want.length - 1];
   r.setEnd(endNode, endAt + 1);
   return r;
+}
+
+/** The SUBSECTIONS that fall inside a section's paragraphs (for the sections bar). */
+function subsIn(slug: string, paras: string[]) {
+  const plain = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/[^\u05D0-\u05EA]/g, "");
+  return SUBSECTIONS.filter((x) => x.part === slug && paras.some((h) => plain(h).includes(plain(x.find))));
 }
 
 function Paragraph({
@@ -119,8 +128,22 @@ function Paragraph({
   const found = useMemo(() => tuneSpot(part, html, sectionHe), [part, html, sectionHe]);
   const toks = useMemo(() => tokens(html, !!found), [html, found]);
   const spoken = toks.filter((t) => t.i !== null).length;
+  // A part of this paragraph shown as its own section (SUBSECTIONS): the word where it starts.
+  const sub = useMemo(() => {
+    const plain = (w: string) => w.replace(/[^\u05D0-\u05EA]/g, "");
+    for (const x of SUBSECTIONS) {
+      if (x.part !== part) continue;
+      const want = plain(x.find);
+      for (let k = 0; k < toks.length; k++) {
+        let joined = "";
+        for (let j = k; j < toks.length && joined.length < want.length; j++) if (!toks[j].br) joined += plain(toks[j].w);
+        if (plain(toks[k].w) && joined.startsWith(want)) return { ...x, at: k };
+      }
+    }
+    return null;
+  }, [part, toks]);
   // Maqam tunes only in the Shabbat / Yom Tov parts; elsewhere a note points there.
-  const spot = found && tunesHere(part) ? found : undefined;
+  const spot = found && (tunesHere(part) || found.at?.part === part) ? found : undefined;
   const [maqam, setMaqam] = useState("");
   const { lang } = useLang();
   const maqamName = (m: { en: string; he: string }) =>
@@ -145,19 +168,28 @@ function Paragraph({
   return (
     <div id={`p-${s + 1}-${p + 1}`} className="scroll-mt-40 border-b border-stone-50 py-2 last:border-0">
       <div className={tr ? "space-y-1.5" : ""}>
-      <p className="hebrew-text font-siddur leading-[2.1] text-stone-900">
-        {toks.map((t, k) =>
-          t.br ? (
-            <br key={k} />
-          ) : (
-            <Fragment key={k}>
-              <span className={`${t.b ? "font-bold" : ""} ${t.small ? "text-[0.7em] text-stone-500" : ""}`}>
-                {t.small ? t.w : <WithMaamid text={t.w} />}
-              </span>{" "}
-            </Fragment>
-          ),
-        )}
-      </p>
+      {(sub ? [toks.slice(0, sub.at), toks.slice(sub.at)] : [toks]).map((part, half) => (
+        <Fragment key={half}>
+          {half === 1 && sub && (
+            <h3 id={`sub-${sub.id}`} dir="rtl" lang="he" className="scroll-mt-40 mt-4 border-t border-stone-100 pt-3 font-hebrew text-2xl font-semibold text-amber-800">
+              {sub.he}
+            </h3>
+          )}
+          <p className="hebrew-text font-siddur leading-[2.1] text-stone-900">
+            {part.map((t, k) =>
+              t.br ? (
+                <br key={k} />
+              ) : (
+                <Fragment key={k}>
+                  <span className={`${t.b ? "font-bold" : ""} ${t.small ? "text-[0.7em] text-stone-500" : ""}`}>
+                    {t.small ? t.w : <WithMaamid text={t.w} />}
+                  </span>{" "}
+                </Fragment>
+              ),
+            )}
+          </p>
+        </Fragment>
+      ))}
       {tr && (
         <div
           lang={trLang}
@@ -360,9 +392,16 @@ export function SiddurView({ part }: { part: SiddurPart }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav aria-label="Sections" className="flex flex-wrap gap-1.5" dir="rtl">
             {part.sections.map((sec, s) => (
-              <a key={s} href={`#s-${s + 1}`} lang="he" className="rounded-full px-2.5 py-0.5 font-hebrew text-sm ring-1 ring-stone-200 hover:bg-amber-50">
-                {sec.he}
-              </a>
+              <Fragment key={s}>
+                <a href={`#s-${s + 1}`} lang="he" className="rounded-full px-2.5 py-0.5 font-hebrew text-sm ring-1 ring-stone-200 hover:bg-amber-50">
+                  {sec.he}
+                </a>
+                {subsIn(part.slug, sec.paras).map((x) => (
+                  <a key={x.id} href={`#sub-${x.id}`} lang="he" className="rounded-full px-2.5 py-0.5 font-hebrew text-sm ring-1 ring-amber-300 bg-amber-50 hover:bg-amber-100">
+                    {x.he}
+                  </a>
+                ))}
+              </Fragment>
             ))}
           </nav>
           <ZoomControl zoom={zoom} onChange={setZoom} />

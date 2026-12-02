@@ -57,18 +57,34 @@ export const MAQAMOT: { id: string; en: string; he: string }[] = [
  * Places sung to a tune (owner's list): a paragraph that has one of these
  * gets a choice of maqam. Matched on the letters only (no nikkud).
  */
-export const TUNE_SPOTS: { label: string; find: string; part?: string }[] = [
-  { label: "ה׳ מלך", find: "יהוה מלך יהוה מלך" },
+export const TUNE_SPOTS: {
+  label: string;
+  find: string;
+  part?: string;
+  /** Only in this section (owner, Dec 2): e.g. ממצרים גאלתנו after the Shema, not the one in Nishmat. */
+  only?: RegExp;
+  /** Sung in another part: ה׳ מלך before Baruch She'amar is in the weekday Shaharit (Hodu), said on Shabbat too. */
+  at?: { part: string; only: RegExp };
+}[] = [
+  { label: "ה׳ מלך", find: "יהוה מלך יהוה מלך", at: { part: "shaharit", only: /הודו/ } },
   { label: "הללויה הללו אל בקדשו", find: "הללו אל בקדשו" },
   { label: "נשמת כל חי", find: "נשמת כל חי" },
   { label: "שועת עניים", find: "שועת עניים" },
   { label: "אל ההודאות", find: "אל ההודאות" },
   { label: "קדיש (לפני יוצר אור בשבת)", find: "יתגדל ויתקדש", part: "shaharit-shabbat" },
   { label: "שמחים בצאתם", find: "שמחים בצאתם" },
-  { label: "ממצרים גאלתנו", find: "ממצרים גאלתנו" },
+  { label: "ממצרים גאלתנו", find: "ממצרים גאלתנו", only: /ק"ש/ },
   { label: "נקדישך", find: "נקדישך" },
   { label: "כתר יתנו לך", find: "כתר יתנו לך" },
   { label: "ואני תפילתי לך ה׳ עת רצון", find: "ואני תפלתי לך" },
+];
+
+/**
+ * Parts of a paragraph shown as a section of their own, with a heading and a button in the sections bar (owner,
+ * Dec 2: שמחים בצאתם, so it's easy to find). The paragraph and its recording stay one, so no numbers move.
+ */
+export const SUBSECTIONS: { part: string; he: string; find: string; id: string }[] = [
+  { part: "shaharit-shabbat", he: "שְׂמֵחִים בְּצֵאתָם", find: "שמחים בצאתם", id: "semehim" },
 ];
 
 const letters = (html: string) =>
@@ -77,13 +93,18 @@ const letters = (html: string) =>
     .replace(/[֑-ׇ]/g, "")
     .replace(/יהוה|ה'/g, "יהוה");
 
-/** The tune spot in a paragraph, if any. */
-export function tuneSpot(part: string, html: string, sectionHe: string) {
+/**
+ * The tune spot in a paragraph, if any. `loose` ignores `only` and `at` (the chart keeps its old keys with it, so
+ * the owner's renames still apply).
+ */
+export function tuneSpot(part: string, html: string, sectionHe: string, loose = false) {
   const t = letters(html).replace(/\s+/g, " ");
   return TUNE_SPOTS.find((x) => {
     if (x.part && x.part !== part) return false;
     // The Kaddish before Yotser: the Kaddish at the end of Pesukei deZimra on Shabbat.
     if (x.part && !/פסוקי דזמרה|ישתבח|ק"ש/.test(sectionHe)) return false;
+    if (!loose && x.only && !x.only.test(sectionHe)) return false;
+    if (!loose && x.at && (x.at.part !== part || !x.at.only.test(sectionHe))) return false;
     return t.includes(x.find) || t.includes(x.find.replace("תפילתי", "תפלתי"));
   });
 }

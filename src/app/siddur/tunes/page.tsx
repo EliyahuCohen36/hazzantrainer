@@ -14,20 +14,31 @@ export const metadata: Metadata = { title: "Songs and maqam tunes · Keriah Trai
 export default async function TunesPage() {
   const rows: { part: string; partEn: string; partHe: string; label: string; href: string; go: string }[] = [];
   // Not in this chart (owner, Nov 21): the three festivals, and El HaHodaot in Musaf of Shabbat.
+  const load = async (slug: string) =>
+    JSON.parse(await readFile(path.join(process.cwd(), "src/data/siddur", `${slug}.json`), "utf8")) as SiddurPart;
+  /** Where a spot is sung in a part: "#p-s-p" (1-based), or null. */
+  const where = (part: SiddurPart, slug: string, spot: (typeof TUNE_SPOTS)[number]) => {
+    for (let s = 0; s < part.sections.length; s++)
+      for (let p = 0; p < part.sections[s].paras.length; p++)
+        if (tuneSpot(slug, part.sections[s].paras[p], part.sections[s].he) === spot) return `p-${s + 1}-${p + 1}`;
+    return null;
+  };
+  // Not in this chart (owner, Nov 21): the three festivals, and El HaHodaot in Musaf of Shabbat.
   for (const info of SIDDUR_PARTS.filter((p) => TUNE_PARTS.has(p.slug) && p.slug !== "regalim")) {
-    const part = JSON.parse(await readFile(path.join(process.cwd(), "src/data/siddur", `${info.slug}.json`), "utf8")) as SiddurPart;
+    const part = await load(info.slug);
     const seen = new Set<string>();
-    part.sections.forEach((sec, s) =>
-      sec.paras.forEach((html, p) => {
-        const spot = tuneSpot(info.slug, html, sec.he);
-        if (spot && !seen.has(spot.label) && !(info.slug === "musaf-shabbat" && spot.label === "אל ההודאות")) {
-          seen.add(spot.label);
-          rows.push({ part: info.slug, partEn: info.en, partHe: info.he, label: spot.label, href: `/siddur/${info.slug}/#p-${s + 1}-${p + 1}`,
-            // The link lands on the sung words themselves, not just the start of the paragraph (owner, Nov 30).
-            go: `/siddur/${info.slug}/#p-${s + 1}-${p + 1}-t${TUNE_SPOTS.indexOf(spot)}` });
-        }
-      }),
-    );
+    for (let s = 0; s < part.sections.length; s++)
+      for (let p = 0; p < part.sections[s].paras.length; p++) {
+        // Found the old way (the row's key); the link goes to where it's really sung (owner, Dec 2).
+        const spot = tuneSpot(info.slug, part.sections[s].paras[p], part.sections[s].he, true);
+        if (!spot || seen.has(spot.label) || (info.slug === "musaf-shabbat" && spot.label === "אל ההודאות")) continue;
+        seen.add(spot.label);
+        const slug = spot.at?.part ?? info.slug;
+        const at = where(slug === info.slug ? part : await load(slug), slug, spot) ?? `p-${s + 1}-${p + 1}`;
+        rows.push({ part: info.slug, partEn: info.en, partHe: info.he, label: spot.label, href: `/siddur/${info.slug}/#p-${s + 1}-${p + 1}`,
+          // The link lands on the sung words themselves, not just the start of the paragraph (owner, Nov 30).
+          go: `/siddur/${slug}/#${at}-t${TUNE_SPOTS.indexOf(spot)}` });
+      }
   }
   return (
     <main className="mx-auto max-w-4xl px-4 py-6 sm:py-10">

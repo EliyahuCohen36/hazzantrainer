@@ -485,3 +485,14 @@ Before pushing: `npx tsc --noEmit` and `npm run build` must pass.
   (spotRange, letters only, skipping small instructions first), scrolls to them and lights them up (CSS ::highlight).
   Sung parts printed all in small letters (Kedusha נקדישך/כתר, Modim deRabbanan) are shown as text (tokens(html, lift))
   so they get an id and their recordings. TunesTabs keeps `href` as the key of the owner's edits; `go` is the link.
+
+## Dec 2, 2026
+- Revia drawn 0.14em higher and Tevir 0.1em lower (translateY in .revia-mark / .tevir-mark), clear of the nekudot.
+- Torah Scroll Mode: a line where an aliyah starts gets room above it (pt-[0.95em] in ScrollPages Line), so the aliyah's
+  name never covers the first word's nekudot/te'amim or the line above.
+- TUNE_SPOTS can say where a tune is really sung: `only` (section, e.g. ממצרים גאלתנו only in ק"ש וברכותיה = after the
+  Shema) and `at` (another part: ה׳ מלך = the weekday Shaharit's Hodu paragraph 7-9, just before Baruch She'amar; tune
+  players show there even though weekday parts otherwise have none). tuneSpot(..., loose=true) keeps the chart's old keys.
+- SUBSECTIONS (src/data/siddur/index.ts): part of a paragraph shown as its own section with a heading (#sub-<id>) and a
+  button in the sections bar; the paragraph and its recording stay one, so no numbers move. First: שמחים בצאתם in
+  shaharit-shabbat (inside אל אדון, 3-3).
