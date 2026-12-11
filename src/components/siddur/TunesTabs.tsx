@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Baqashot } from "./Baqashot";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth";
 import { getEdits, saveEdits, useSiteEdits, type TunesEdits } from "@/lib/site-edits";
@@ -131,6 +132,11 @@ function Tile({ label, href }: { label: string; href: string }) {
 /** Two tabs: the parts of the Tefillah sung with tunes (straight links), and Pizmonim. */
 export function TunesTabs({ rows }: { rows: Row[] }) {
   const [tab, setTab] = useState<"tefillah" | "pizmonim">("tefillah");
+  const [sub, setSub] = useState<"baqashot" | "other">("baqashot");
+  // /siddur/tunes/#baqashot opens the Baqashot straight away.
+  useEffect(() => {
+    if (location.hash === "#baqashot" || location.hash === "#pizmonim") setTab("pizmonim");
+  }, []);
   const [editing, setEditing] = useState(false);
   const { profile } = useAuth();
   const admin = profile?.role === "admin";
@@ -195,19 +201,45 @@ export function TunesTabs({ rows }: { rows: Row[] }) {
             );
           })}
         </div>
-      ) : pizmonim.length ? (
-        <ul dir="rtl" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {pizmonim.map((r) => (
-            <Tile key={r.href} {...r} />
-          ))}
-        </ul>
       ) : (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center">
-          <p className="text-4xl" aria-hidden>
-            🎶
-          </p>
-          <p className="mt-2 text-lg font-semibold text-stone-900">Pizmonim are coming soon</p>
-          <p className="mt-1 text-stone-600">The Hazzan&apos;s pizmonim, with their words and maqam, will be here.</p>
+        <div>
+          {/* Pizmonim: the Baqashot first (owner, Dec 10), then other pizmonim. */}
+          <div role="tablist" className="mb-4 flex flex-wrap gap-2">
+            {(
+              [
+                ["baqashot", "Syrian Baqashot of Shabbat"],
+                ["other", "Other pizmonim"],
+              ] as const
+            ).map(([id, en]) => (
+              <button
+                key={id}
+                role="tab"
+                type="button"
+                aria-selected={sub === id}
+                onClick={() => setSub(id)}
+                className={`rounded-full px-4 py-1.5 text-sm font-semibold ring-1 ${sub === id ? "bg-amber-700 text-white ring-amber-700" : "bg-white text-stone-700 ring-stone-300 hover:bg-amber-50"}`}
+              >
+                {en}
+              </button>
+            ))}
+          </div>
+          {sub === "baqashot" ? (
+            <Baqashot />
+          ) : pizmonim.length ? (
+            <ul dir="rtl" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {pizmonim.map((r) => (
+                <Tile key={r.href} {...r} />
+              ))}
+            </ul>
+          ) : (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center">
+              <p className="text-4xl" aria-hidden>
+                🎶
+              </p>
+              <p className="mt-2 text-lg font-semibold text-stone-900">More pizmonim are coming soon</p>
+              <p className="mt-1 text-stone-600">The Hazzan&apos;s pizmonim, with their words and maqam, will be here.</p>
+            </div>
+          )}
         </div>
       )}
     </div>

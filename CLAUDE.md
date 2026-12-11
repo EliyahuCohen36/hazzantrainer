@@ -501,3 +501,12 @@ Before pushing: `npx tsc --noEmit` and `npm run build` must pass.
   delete, and an optional name per tune (site_settings edits.tuneNames, keyed by recording path; shown on the Siddur's tune
   buttons instead of "Tune 2"). Places come from src/data/siddur/tune-places.json: re-run
   npx tsx scripts/siddur/tune-places.ts after changing TUNE_SPOTS or the Siddur text.
+
+## Dec 10, 2026
+- Scroll mode "Hear the Hazzan" side button is just a small 🔊 tab (ScrollAudioPanel in TorahText.tsx), so it doesn't
+  cover the text.
+- /siddur/tunes/ → Pizmonim has two sub-tabs: "Syrian Baqashot of Shabbat" (default; Baqashot.tsx) and "Other pizmonim"
+  (the owner's added links / coming soon). /siddur/tunes/#baqashot opens it. The owner's booklet is
+  public/pizmonim/baqashot-aleppo.pdf (82 pages, Aleppo order, text from Hebrew Wikisource CC BY-SA; its PDF text layer
+  is garbled, so the list in src/data/baqashot.ts was typed from its table of contents: number, name, maqam, page).
+  Wide screens show the booklet beside the list (iframe #page=N); phones open the PDF at that page. Maqam filter chips.

@@ -652,12 +652,15 @@ function ScrollAudioPanel({ items }: { items: { src: string; label: string; he: 
         </div>
       )}
       {!open && (
+        // Small, so it doesn't cover the text while reading (owner, Dec 10): just the speaker.
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="rounded-l-xl bg-amber-700 px-2 py-3 text-sm font-semibold text-white shadow-lg [writing-mode:vertical-rl]"
+          aria-label="Hear the Hazzan"
+          title="Hear the Hazzan"
+          className="rounded-l-full bg-amber-700/80 py-1 pl-1.5 pr-1 text-sm leading-none text-white shadow hover:bg-amber-700"
         >
-          🔊 Hear the Hazzan
+          🔊
         </button>
       )}
     </div>
