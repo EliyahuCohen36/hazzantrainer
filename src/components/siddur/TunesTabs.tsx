@@ -6,6 +6,9 @@ import Link from "next/link";
 import { useAuth } from "@/lib/auth";
 import { getEdits, saveEdits, useSiteEdits, type TunesEdits } from "@/lib/site-edits";
 
+/** Pizmonim booklets, each a small tab (add new ones here). */
+const BOOKLETS = [{ id: "baqashot", en: "Syrian Baqashot of Shabbat" }] as const;
+
 interface Row {
   part: string;
   partEn: string;
@@ -132,10 +135,11 @@ function Tile({ label, href }: { label: string; href: string }) {
 /** Two tabs: the parts of the Tefillah sung with tunes (straight links), and Pizmonim. */
 export function TunesTabs({ rows }: { rows: Row[] }) {
   const [tab, setTab] = useState<"tefillah" | "pizmonim">("tefillah");
-  const [sub, setSub] = useState<"baqashot" | "other">("baqashot");
+  const [sub, setSub] = useState<(typeof BOOKLETS)[number]["id"] | null>(null);
   // /siddur/tunes/#baqashot opens the Baqashot straight away.
   useEffect(() => {
     if (location.hash === "#baqashot" || location.hash === "#pizmonim") setTab("pizmonim");
+    if (location.hash === "#baqashot") setSub("baqashot");
   }, []);
   const [editing, setEditing] = useState(false);
   const { profile } = useAuth();
@@ -203,42 +207,34 @@ export function TunesTabs({ rows }: { rows: Row[] }) {
         </div>
       ) : (
         <div>
-          {/* Pizmonim: the Baqashot first (owner, Dec 10), then other pizmonim. */}
-          <div role="tablist" className="mb-4 flex flex-wrap gap-2">
-            {(
-              [
-                ["baqashot", "Syrian Baqashot of Shabbat"],
-                ["other", "Other pizmonim"],
-              ] as const
-            ).map(([id, en]) => (
+          {/* Pizmonim (owner, Dec 11): each booklet is a small tab that opens only when tapped, so more can be
+              added later without filling the page. */}
+          <div className="mb-4 flex flex-wrap gap-2">
+            {BOOKLETS.map((b) => (
               <button
-                key={id}
-                role="tab"
+                key={b.id}
                 type="button"
-                aria-selected={sub === id}
-                onClick={() => setSub(id)}
-                className={`rounded-full px-4 py-1.5 text-sm font-semibold ring-1 ${sub === id ? "bg-amber-700 text-white ring-amber-700" : "bg-white text-stone-700 ring-stone-300 hover:bg-amber-50"}`}
+                aria-expanded={sub === b.id}
+                onClick={() => setSub(sub === b.id ? null : b.id)}
+                className={`rounded-full px-3 py-1 text-sm font-semibold ring-1 ${sub === b.id ? "bg-amber-700 text-white ring-amber-700" : "bg-white text-stone-700 ring-stone-300 hover:bg-amber-50"}`}
               >
-                {en}
+                📖 {b.en}
               </button>
             ))}
           </div>
-          {sub === "baqashot" ? (
-            <Baqashot />
-          ) : pizmonim.length ? (
+          {sub === "baqashot" && (
+            <div className="mb-6">
+              <Baqashot />
+            </div>
+          )}
+          {pizmonim.length ? (
             <ul dir="rtl" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {pizmonim.map((r) => (
                 <Tile key={r.href} {...r} />
               ))}
             </ul>
           ) : (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center">
-              <p className="text-4xl" aria-hidden>
-                🎶
-              </p>
-              <p className="mt-2 text-lg font-semibold text-stone-900">More pizmonim are coming soon</p>
-              <p className="mt-1 text-stone-600">The Hazzan&apos;s pizmonim, with their words and maqam, will be here.</p>
-            </div>
+            !sub && <p className="text-sm text-stone-500">Tap a booklet to open it. More pizmonim are coming soon.</p>
           )}
         </div>
       )}

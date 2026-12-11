@@ -510,3 +510,6 @@ Before pushing: `npx tsc --noEmit` and `npm run build` must pass.
   public/pizmonim/baqashot-aleppo.pdf (82 pages, Aleppo order, text from Hebrew Wikisource CC BY-SA; its PDF text layer
   is garbled, so the list in src/data/baqashot.ts was typed from its table of contents: number, name, maqam, page).
   Wide screens show the booklet beside the list (iframe #page=N); phones open the PDF at that page. Maqam filter chips.
+- Dec 11: new edition of the booklet (83 pages, adds the petiha מה אהבתי on page 10; every page after it +1) saved as
+  public/pizmonim/baqashot-aleppo-2.pdf (new name per edition so cached copies don't linger). Pizmonim now shows each
+  booklet as a small 📖 tab (BOOKLETS in TunesTabs.tsx) that opens only when tapped; add future booklets there.

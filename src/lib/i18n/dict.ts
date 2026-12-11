@@ -615,6 +615,7 @@ export const PHRASES: [string, string, string][] = [
   ["☰ Aliyot, scroll mode & settings", "☰ עליות, מצב ספר תורה והגדרות", "☰ العليوت ووضع اللفيفة والإعدادات"],
   ["☰ Aliyot & settings", "☰ עליות והגדרות", "☰ العليوت والإعدادات"],
   ["▲ Hide", "▲ הסתרה", "▲ إخفاء"],
+  ["Tap a booklet to open it. More pizmonim are coming soon.", "הקישו על חוברת כדי לפתוח אותה. פזמונים נוספים יגיעו בקרוב.", "اضغط على كتيّب لفتحه. المزيد من البزمونيم قريبًا."],
   ["Syrian Baqashot of Shabbat", "בקשות של שבת – מנהג חלב", "البقاشوت السورية للسبت"],
   ["Other pizmonim", "פזמונים נוספים", "بزمونيم أخرى"],
   ["📖 Open the booklet (PDF)", "📖 פתיחת החוברת (PDF)", "📖 افتح الكتيّب (PDF)"],
