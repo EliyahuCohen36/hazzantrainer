@@ -74,7 +74,10 @@ function doubledOf(word: string) {
 // under the same letter it also moves a little to the left.
 // Revia (owner, Nov 30): drawn the same way, red, bigger and bold, so its diamond isn't taken for a Holam.
 // Both are drawn on a hidden Vav that is cut away (no dotted circle in Safari, no copy of the real letter).
-const TEVIR_CLASH = /[\u059B\u0597]/;
+// Shofar Holekh (U+05A3) under a letter that also has a vowel (owner, Dec 15: it got stuck among the nekudot):
+// drawn just to the left of the letter, the same way as a Tevir with a vowel.
+const TEVIR_CLASH = /[\u059B\u0597]|(?=\S*\u05A3)(?=\S*[\u05B0-\u05BB])/;
+const SHOFAR_HOLEKH = "\u05A3";
 
 function Hints({ text, source }: { text: string; source?: string }) {
   if (!HINT_MARKS.test(text) && !DOUBLED.some((m) => text.split(m).length > 2) && !TEVIR_CLASH.test(text)) return <>{text}</>;
@@ -111,7 +114,9 @@ function Hints({ text, source }: { text: string; source?: string }) {
               const tevir = c.text.includes("\u059B");
               const tevirBeside = tevir && /[\u05B0-\u05B8\u05BB]/.test(c.text);
               const revia = c.text.includes("\u0597");
-              if (!c.meteg && !c.qamatsKatan && !c.shevaNa && !sound && !tevir && !revia) return <Fragment key={ci}>{c.text}</Fragment>;
+              const shofar = c.text.includes(SHOFAR_HOLEKH) && /[\u05b0-\u05bb]/.test(c.text);
+              if (!c.meteg && !c.qamatsKatan && !c.shevaNa && !sound && !tevir && !revia && !shofar)
+                return <Fragment key={ci}>{c.text}</Fragment>;
               let t = c.text;
               const cls: string[] = [];
               const title: string[] = [];
@@ -136,16 +141,18 @@ function Hints({ text, source }: { text: string; source?: string }) {
                 cls.push("vowel-sheva-na");
                 title.push("Sheva na: say a short \"e\"");
               }
-              if (tevir || revia) {
+              if (tevir || revia || shofar) {
+                if (shofar) title.push("Shofar Holekh (drawn beside the letter, with its vowel)");
                 return (
                   <span
                     key={ci}
-                    className={`mark-host ${tevir ? (tevirBeside ? "tevir-beside" : "tevir-here") : ""} ${cls.join(" ")}`}
+                    className={`mark-host ${tevir ? (tevirBeside ? "tevir-beside" : "tevir-here") : ""} ${shofar ? "shofar-beside" : ""} ${cls.join(" ")}`}
                     title={[...title, ...(revia ? ["Revia"] : [])].join(" · ") || undefined}
                   >
-                    {t.replace("\u059B", "").replace("\u0597", "")}
+                    {t.replace("\u059B", "").replace("\u0597", "").replace(SHOFAR_HOLEKH, "")}
                     {tevir && <span aria-hidden className="mark-over tevir-mark" data-l={"\u05D5\u059B"} />}
                     {revia && <span aria-hidden className="mark-over revia-mark" data-l={"\u05D5\u0597"} />}
+                    {shofar && <span aria-hidden className="mark-over shofar-mark" data-l={"\u05D5\u05A3"} />}
                   </span>
                 );
               }
