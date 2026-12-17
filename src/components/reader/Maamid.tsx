@@ -76,7 +76,7 @@ function doubledOf(word: string) {
 // Both are drawn on a hidden Vav that is cut away (no dotted circle in Safari, no copy of the real letter).
 // Shofar Holekh (U+05A3) under a letter that also has a vowel (owner, Dec 15: it got stuck among the nekudot):
 // drawn just to the left of the letter, the same way as a Tevir with a vowel.
-const TEVIR_CLASH = /[\u059B\u0597]|(?=\S*\u05A3)(?=\S*[\u05B0-\u05BB])/;
+const TEVIR_CLASH = /[\u059B\u0597]|(?=\S*\u05A3)(?=\S*[\u05B0-\u05BB])|(?=\S*\u05DA)(?=\S*\u05BC)(?=\S*\u05B0)/;
 const SHOFAR_HOLEKH = "\u05A3";
 
 function Hints({ text, source }: { text: string; source?: string }) {
@@ -115,7 +115,10 @@ function Hints({ text, source }: { text: string; source?: string }) {
               const tevirBeside = tevir && /[\u05B0-\u05B8\u05BB]/.test(c.text);
               const revia = c.text.includes("\u0597");
               const shofar = c.text.includes(SHOFAR_HOLEKH) && /[\u05b0-\u05bb]/.test(c.text);
-              if (!c.meteg && !c.qamatsKatan && !c.shevaNa && !sound && !tevir && !revia && !shofar)
+              // Final kaf with a dagesh and a sheva nach (owner, Dec 15): the sheva's two dots are drawn beside
+              // the letter, so only the dagesh's one dot sits under it. A sheva na is already one bar, so it stays.
+              const kafDots = c.text.includes("\u05da") && c.text.includes("\u05bc") && c.text.includes("\u05b0") && !c.shevaNa;
+              if (!c.meteg && !c.qamatsKatan && !c.shevaNa && !sound && !tevir && !revia && !shofar && !kafDots)
                 return <Fragment key={ci}>{c.text}</Fragment>;
               let t = c.text;
               const cls: string[] = [];
@@ -141,18 +144,20 @@ function Hints({ text, source }: { text: string; source?: string }) {
                 cls.push("vowel-sheva-na");
                 title.push("Sheva na: say a short \"e\"");
               }
-              if (tevir || revia || shofar) {
+              if (tevir || revia || shofar || kafDots) {
                 if (shofar) title.push("Shofar Holekh (drawn beside the letter, with its vowel)");
+                if (kafDots) title.push("Dagesh (dot under the letter); the sheva is drawn beside it");
                 return (
                   <span
                     key={ci}
-                    className={`mark-host ${tevir ? (tevirBeside ? "tevir-beside" : "tevir-here") : ""} ${shofar ? "shofar-beside" : ""} ${cls.join(" ")}`}
+                    className={`mark-host ${tevir ? (tevirBeside ? "tevir-beside" : "tevir-here") : ""} ${shofar ? "shofar-beside" : ""} ${kafDots ? "sheva-beside" : ""} ${cls.join(" ")}`}
                     title={[...title, ...(revia ? ["Revia"] : [])].join(" · ") || undefined}
                   >
-                    {t.replace("\u059B", "").replace("\u0597", "").replace(SHOFAR_HOLEKH, "")}
+                    {t.replace("\u059B", "").replace("\u0597", "").replace(SHOFAR_HOLEKH, "").replace(kafDots ? "\u05B0" : "\u0000", "")}
                     {tevir && <span aria-hidden className="mark-over tevir-mark" data-l={"\u05D5\u059B"} />}
                     {revia && <span aria-hidden className="mark-over revia-mark" data-l={"\u05D5\u0597"} />}
                     {shofar && <span aria-hidden className="mark-over shofar-mark" data-l={"\u05D5\u05A3"} />}
+                    {kafDots && <span aria-hidden className="mark-over sheva-mark" data-l={"\u05D5\u05B0"} />}
                   </span>
                 );
               }

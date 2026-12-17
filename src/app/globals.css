@@ -172,6 +172,19 @@ html[dir="rtl"] :is(p, li, h1, h2, h3, h4, td, th, label, figcaption, option) {
 .font-siddur .shofar-mark {
   clip-path: inset(0.83em -1em -1em -1em);
 }
+/* Final kaf with a dagesh and a sheva nach (Maamid.tsx kafDots): the sheva's two dots are drawn just left
+   of the letter, so the dagesh's dot stays under it. */
+.sheva-mark {
+  color: inherit;
+  clip-path: inset(0.92em -1em -1em -1em);
+}
+.sheva-beside .sheva-mark {
+  right: 100%;
+  margin-right: -0.2em;
+}
+.font-siddur .sheva-mark {
+  clip-path: inset(0.83em -1em -1em -1em);
+}
 .font-siddur .revia-mark {
   clip-path: inset(-1em -1em 1.01em -1em);
 }
